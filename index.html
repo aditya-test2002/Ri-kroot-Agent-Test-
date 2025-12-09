@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VAPI Agent Call Testing</title>
+  <style>
+    body {
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(135deg, #6b5bff, #9a6fff);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .form-container {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+      padding: 30px 40px;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .form-container h1 {
+      font-size: 24px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .form-container p {
+      font-size: 14px;
+      color: #555;
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 14px;
+      transition: border-color 0.2s;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: #6b5bff;
+    }
+
+    .btn {
+      width: 100%;
+      background: linear-gradient(135deg, #6b5bff, #9a6fff);
+      border: none;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 16px;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.3s;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn:hover {
+      background: linear-gradient(135deg, #5945d4, #8150e0);
+    }
+
+    .footer {
+      margin-top: 20px;
+      font-size: 12px;
+      color: #555;
+      text-align: center;
+    }
+
+    .error {
+      color: red;
+      font-size: 12px;
+      margin-top: 4px;
+      display: block;
+      height: 14px; /* keep space even if empty */
+    }
+
+    #callStatus {
+      margin-top: 15px;
+      font-weight: 600;
+      min-height: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="form-container">
+    <h1>📞 VAPI Agent Call Testing</h1>
+    <p>Test recruitment screening calls with sample candidates</p>
+
+    <div class="form-group">
+      <label for="assistant">Select Assistant *</label>
+      <select id="assistant">
+        <option value="">Choose an assistant...</option>
+        <option value="paige">Paige Candidate Screening</option>
+      </select>
+      <span class="error" id="assistantError"></span>
+    </div>
+
+    <div class="form-group">
+      <label for="name">Customer Name *</label>
+      <input type="text" id="name" placeholder="e.g., John Smith">
+      <span class="error" id="nameError"></span>
+    </div>
+
+    <div class="form-group">
+      <label for="phone">Customer Phone Number *</label>
+      <input type="text" id="phone" placeholder="+61XXXXXXXXX">
+      <small>Format: +61XXXXXXXXX (Australian number)</small>
+      <span class="error" id="phoneError"></span>
+    </div>
+
+    <button class="btn" id="startCallBtn">🚀 Initiate Test Call</button>
+    <div id="callStatus"></div>
+
+    <div class="footer">
+     Assistant ID: 00415edb-7e69-4823-ac4e-a4c1a77abbff
+    </div>
+  </div>
+
+  <script>
+    const API_KEY = '253f8a56-b7a5-43b0-83b5-fb5181510f83';
+    const PHONE_NUMBER_ID = 'e840fe9a-50f3-4cb3-a083-ae22d30203e4';
+    const ASSISTANT_ID = '00415edb-7e69-4823-ac4e-a4c1a77abbff';
+
+    const statusDiv = document.getElementById('callStatus');
+
+    document.getElementById('startCallBtn').addEventListener('click', async () => {
+      // Get form values
+      const customerName = document.getElementById('name').value.trim();
+      const customerPhone = document.getElementById('phone').value.trim();
+      const assistant = document.getElementById('assistant').value;
+
+      // Get error spans
+      const nameError = document.getElementById('nameError');
+      const phoneError = document.getElementById('phoneError');
+      const assistantError = document.getElementById('assistantError');
+
+      // Reset previous errors
+      nameError.textContent = '';
+      phoneError.textContent = '';
+      assistantError.textContent = '';
+      statusDiv.textContent = '';
+
+      // Validate fields
+      let valid = true;
+      if (!assistant) {
+        assistantError.textContent = 'Mandatory';
+        valid = false;
+      }
+      if (!customerName) {
+        nameError.textContent = 'Mandatory';
+        valid = false;
+      }
+      if (!customerPhone) {
+        phoneError.textContent = 'Mandatory';
+        valid = false;
+      }
+
+      if (!valid) return; // stop if any field is empty
+
+      // Show initiating status
+      statusDiv.textContent = 'Initiating call...';
+      statusDiv.style.color = 'blue';
+
+      const payload = {
+        phoneNumberId: PHONE_NUMBER_ID,
+        customer: { number: customerPhone },
+        assistantId: ASSISTANT_ID,
+        assistantOverrides: {
+          variableValues: {
+            candidate: customerName,
+            job_title: "Electrical Project Manager",
+            job_location: "Brisbane",
+            location: "Sydney"
+          }
+        }
+      };
+
+      try {
+        const response = await fetch('https://api.vapi.ai/call', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${API_KEY}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+        console.log('VAPI Response:', data);
+
+        if (response.ok) {
+          statusDiv.textContent = '✅ Call Initiated';
+          statusDiv.style.color = 'green';
+        } else {
+          statusDiv.textContent = '❌ Call Failed';
+          statusDiv.style.color = 'red';
+        }
+      } catch (error) {
+        console.error('Error starting call:', error);
+        statusDiv.textContent = '❌ Call Failed';
+        statusDiv.style.color = 'red';
+      }
+    });
+  </script>
+</body>
+</html>
